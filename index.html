@@ -205,6 +205,7 @@
     z-index: 4;
   }
 
+  /* Desktop Shot Selection Pills */
   .shot-pill-group {
     display: flex;
     gap: clamp(4px, 0.8vw, 8px);
@@ -220,9 +221,9 @@
     background: #e6dec8;
     border: 1.5px solid #8c7a6b;
     color: #2c241b;
-    padding: clamp(5px, 1vw, 8px) clamp(8px, 1.3vw, 13px);
+    padding: clamp(4px, 0.8vw, 7px) clamp(7px, 1.1vw, 11px);
     font-family: 'Trebuchet MS', sans-serif;
-    font-size: clamp(9.5px, 1.25vw, 12px);
+    font-size: clamp(9.5px, 1.15vw, 11.5px);
     font-weight: bold;
     cursor: pointer;
     border-radius: 3px;
@@ -245,7 +246,7 @@
     padding: clamp(5px, 0.7vw, 7px) clamp(10px, 1.4vw, 14px);
     border: 1px solid #d8ceb8;
     font-family: 'Trebuchet MS', sans-serif;
-    font-size: clamp(9px, 1.2vw, 12px);
+    font-size: clamp(9px, 1.15vw, 11.5px);
     border-radius: 2px;
     white-space: nowrap;
   }
@@ -258,6 +259,55 @@
     font-family: monospace;
   }
 
+  /* Circular Touch Joystick (shown on mobile/touch devices) */
+  #touch-joystick {
+    display: none;
+    position: relative;
+    width: clamp(88px, 15vw, 118px);
+    height: clamp(88px, 15vw, 118px);
+    border-radius: 50%;
+    background: rgba(247, 243, 232, 0.25);
+    border: 2.5px solid rgba(247, 243, 232, 0.85);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(0, 0, 0, 0.2);
+    pointer-events: auto;
+    touch-action: none;
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+  .joy-label {
+    position: absolute;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 9px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: rgba(247, 243, 232, 0.92);
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    pointer-events: none;
+  }
+  .joy-front { top: 4px; left: 50%; transform: translateX(-50%); }
+  .joy-back  { bottom: 4px; left: 50%; transform: translateX(-50%); }
+  .joy-left  { left: 5px; top: 50%; transform: translateY(-50%); }
+  .joy-right { right: 5px; top: 50%; transform: translateY(-50%); }
+
+  #joy-knob {
+    position: absolute;
+    width: 38%;
+    height: 38%;
+    border-radius: 50%;
+    background: #1d2b22;
+    border: 2.5px solid #f7f3e8;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: transform 0.06s linear;
+  }
+  #touch-joystick.dragging #joy-knob {
+    transition: none;
+    background: #2f4738;
+  }
+
   /* Dedicated Touch Swing Button (shown on touch/mobile devices) */
   #swing-btn {
     display: none;
@@ -266,8 +316,8 @@
     color: #f7f3e8;
     border: 2.5px solid #f4efe6;
     border-radius: 50%;
-    width: clamp(62px, 12vw, 86px);
-    height: clamp(62px, 12vw, 86px);
+    width: clamp(68px, 13vw, 92px);
+    height: clamp(68px, 13vw, 92px);
     font-family: 'Georgia', serif;
     font-size: clamp(11px, 2vw, 15px);
     font-weight: bold;
@@ -362,6 +412,7 @@
     border: 3px solid #d8ceb8;
     padding: 28px 24px;
     max-width: 340px;
+    width: 100%;
     border-radius: 4px;
     box-shadow: 0 12px 32px rgba(0,0,0,0.5);
   }
@@ -401,11 +452,29 @@
     color: #3b3228;
     margin-bottom: 18px;
   }
+  .rotate-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+  }
   .btn-dismiss {
+    background: #e6dec8;
+    color: #1d2b22;
+    border: 1.5px solid #8c7a6b;
+    padding: 10px 18px;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 13px;
+    font-weight: bold;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.4px;
+  }
+  .btn-force-landscape {
     background: #1d2b22;
     color: #f7f3e8;
-    border: none;
-    padding: 10px 20px;
+    border: 1.5px solid #1d2b22;
+    padding: 11px 18px;
     font-family: 'Trebuchet MS', sans-serif;
     font-size: 13px;
     font-weight: bold;
@@ -413,19 +482,30 @@
     cursor: pointer;
     letter-spacing: 0.5px;
   }
+  .btn-force-landscape:active {
+    background: #2f4738;
+  }
+  #rotate-note {
+    display: none;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 11px;
+    color: #7c2d12;
+    margin-top: 8px;
+    line-height: 1.4;
+  }
 
   /* Responsive Rules for Touch Devices (Phones & Tablets) */
   @media (hover: none) and (pointer: coarse), (max-width: 820px) {
-    .hint-box {
+    .hint-box, .shot-pill-group {
       display: none;
+    }
+    #touch-joystick {
+      display: block;
     }
     #swing-btn {
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-    .key-hint {
-      display: none;
     }
   }
 
@@ -456,7 +536,11 @@
     <div class="phone-icon"></div>
     <h2>Rotate Your Device</h2>
     <p>For the best view of the pitch and easier shot controls, please turn your phone sideways to <strong>landscape mode</strong>.</p>
-    <button class="btn-dismiss" id="dismiss-rotate-btn">Play in Portrait Anyway</button>
+    <div class="rotate-actions">
+      <button class="btn-dismiss" id="dismiss-rotate-btn">Play in Portrait Anyway</button>
+      <button class="btn-force-landscape" id="force-landscape-btn">Force Landscape Mode</button>
+    </div>
+    <div id="rotate-note">Your browser blocks automatic rotation lock — please enable auto-rotate and turn your phone sideways.</div>
   </div>
 </div>
 
@@ -489,14 +573,25 @@
   <div id="banner">FOUR! CRACKING COVER DRIVE</div>
 
   <div id="controls-bar">
+    <!-- Desktop Shot Selection Pills -->
     <div class="shot-pill-group">
-      <button class="shot-btn" data-dir="-1" id="btn-leg">← Leg <span class="key-hint">(A)</span></button>
-      <button class="shot-btn active" data-dir="0" id="btn-straight">↑ Straight <span class="key-hint">(W)</span></button>
-      <button class="shot-btn" data-dir="1" id="btn-off">Off <span class="key-hint">(D)</span> →</button>
+      <button class="shot-btn" data-dir="-1" id="btn-leg">← Leg (A)</button>
+      <button class="shot-btn active" data-dir="0" id="btn-straight">↑ Front (W)</button>
+      <button class="shot-btn" data-dir="2" id="btn-back">↓ Back (S)</button>
+      <button class="shot-btn" data-dir="1" id="btn-off">Off (D) →</button>
+    </div>
+
+    <!-- Mobile Circular Touch Joystick -->
+    <div id="touch-joystick" aria-label="Move batsman and aim shot">
+      <span class="joy-label joy-front">Front</span>
+      <span class="joy-label joy-back">Back</span>
+      <span class="joy-label joy-left">Left</span>
+      <span class="joy-label joy-right">Right</span>
+      <div id="joy-knob"></div>
     </div>
 
     <div class="hint-box">
-      Aim with <kbd>A</kbd> <kbd>W</kbd> <kbd>D</kbd> &nbsp;•&nbsp; Swing Bat with <kbd>SPACE</kbd> or <kbd>CLICK</kbd>
+      Move with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> &nbsp;•&nbsp; Swing with <kbd>SPACE</kbd> or <kbd>CLICK</kbd>
     </div>
 
     <button id="swing-btn" aria-label="Swing Bat">SWING</button>
@@ -507,7 +602,7 @@
       <div class="subtitle">County Championship • 5-Over Chase</div>
       <h1 id="overlay-title">Summer at the Crease</h1>
       <p id="overlay-desc">
-        Step out onto a sun-drenched afternoon pitch. Chase down <strong>60 runs in 5 overs</strong> before losing 5 wickets. Watch the delivery pitch, pick your line, and time your swing cleanly through the gaps.
+        Step out onto a sun-drenched afternoon pitch. Chase down <strong>60 runs in 5 overs</strong> before losing 5 wickets. Use <strong>WASD</strong> (or the touch joystick) to move around the crease and aim your shot, then time your swing cleanly!
       </p>
       <button class="btn-play" id="start-btn">Take Guard</button>
     </div>
@@ -535,23 +630,51 @@
   const btnFs = document.getElementById('fs-btn');
   const rotateOverlay = document.getElementById('rotate-overlay');
   const btnDismissRotate = document.getElementById('dismiss-rotate-btn');
+  const btnForceLandscape = document.getElementById('force-landscape-btn');
+  const rotateNote = document.getElementById('rotate-note');
 
-  // Dismiss portrait warning if user insists
+  // Joystick elements
+  const joystick = document.getElementById('touch-joystick');
+  const joyKnob = document.getElementById('joy-knob');
+
+  // Dismiss portrait warning
   btnDismissRotate.addEventListener('click', () => {
     rotateOverlay.classList.remove('active');
     rotateOverlay.style.display = 'none';
   });
 
-  // Reset warning dismissal on orientation change to portrait again if needed
+  // Force Landscape Mode (Fullscreen + Screen Orientation Lock API)
+  btnForceLandscape.addEventListener('click', async () => {
+    rotateNote.style.display = 'none';
+    try {
+      const target = document.documentElement;
+      const reqFs = target.requestFullscreen || target.webkitRequestFullscreen;
+      if (reqFs && !document.fullscreenElement && !document.webkitFullscreenElement) {
+        await reqFs.call(target);
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock('landscape');
+        rotateOverlay.classList.remove('active');
+        rotateOverlay.style.display = 'none';
+      } else {
+        throw new Error('Orientation lock unsupported');
+      }
+    } catch (err) {
+      // iOS Safari / restricted browsers do not allow programmatic orientation lock
+      rotateNote.style.display = 'block';
+    }
+  });
+
   window.addEventListener('orientationchange', () => {
     setTimeout(() => {
       if (window.innerWidth > window.innerHeight) {
         rotateOverlay.style.display = 'none';
+        rotateNote.style.display = 'none';
       }
     }, 150);
   });
 
-  // Fullscreen toggle (works on desktop & supported mobile browsers)
+  // Fullscreen toggle button
   btnFs.addEventListener('click', (e) => {
     e.stopPropagation();
     const doc = document;
@@ -571,7 +694,7 @@
     btnFs.textContent = document.fullscreenElement ? '⛶ Exit' : '⛶ Full';
   });
 
-  // Audio Synthesizer (Crisp wooden bat knock, crowd murmur/applause, stumps rattle)
+  // Audio Synthesizer
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let audioCtx = null;
 
@@ -641,22 +764,27 @@
   const MAX_OVERS = 5;
   const MAX_WICKETS = 5;
 
-  let gameState = 'MENU'; // MENU, BOWLER_RUNUP, BALL_IN_FLIGHT, BALL_HIT, BALL_DEAD, GAME_OVER
+  let gameState = 'MENU';
   let runs = 0;
   let wickets = 0;
   let ballsBowled = 0;
   let overHistory = [];
-  let shotDirection = 0; // -1 Leg (Left), 0 Straight, 1 Off (Right)
+  let shotDirection = 0; // -1 Leg (Left), 0 Front/Straight, 1 Off (Right)
+  let stanceDepth = 0;   // -1 Front foot (down the track), 0 Crease, +1 Back foot
   let bannerTimeout = null;
 
-  // Clouds & Ambient Details
+  // Input State (WASD / Arrow keys + Touch Joystick)
+  const keys = { w: false, a: false, s: false, d: false };
+  let joyVec = { x: 0, y: 0 }; // -1..1
+  let joyPointerId = null;
+
+  // Clouds & Fielders
   const clouds = [
     { x: 120, y: 55, scale: 1.0, speed: 0.14 },
     { x: 460, y: 42, scale: 1.3, speed: 0.09 },
     { x: 780, y: 68, scale: 0.85, speed: 0.18 }
   ];
 
-  // Fielders (Positioned around the oval in screen space)
   const fielders = [
     { x: 310, y: 215, role: 'Mid-off' },
     { x: 650, y: 215, role: 'Mid-on' },
@@ -669,7 +797,6 @@
     { x: 455, y: 492, role: 'Wicketkeeper' }
   ];
 
-  // Delivery & Ball Physics (Normalized 3D-to-Perspective Pitch Space)
   let ball = {
     x: 0, y: 0, z: 0,
     vx: 0, vy: 0, vz: 0,
@@ -681,7 +808,13 @@
   };
 
   let bowler = { runupProgress: 0, side: -1 };
-  let batsman = { swingProgress: 0, isSwinging: false, hasSwungThisBall: false, stepX: 0 };
+  let batsman = {
+    swingProgress: 0,
+    isSwinging: false,
+    hasSwungThisBall: false,
+    x: -0.34, // lateral crease position (-0.78 to +0.25)
+    z: 0.94   // front/back crease position (0.84 front foot to 1.00 back foot)
+  };
   let stumps = { broken: false, bailsFly: 0 };
   let stateTimer = 0;
 
@@ -728,23 +861,82 @@
     }
   }
 
-  function setShotDirection(dir) {
-    shotDirection = dir;
+  function highlightActivePill(dir) {
     document.querySelectorAll('.shot-btn').forEach(btn => {
       btn.classList.toggle('active', Number(btn.dataset.dir) === dir);
     });
   }
 
-  // Shot direction buttons (works with mouse and instant touch)
+  // Desktop shot selection pills
   document.querySelectorAll('.shot-btn').forEach(btn => {
-    const pickDir = (e) => {
+    btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
       initAudio();
-      setShotDirection(Number(btn.dataset.dir));
-    };
-    btn.addEventListener('pointerdown', pickDir);
+      const d = Number(btn.dataset.dir);
+      if (d === 2) {
+        stanceDepth = 1;
+        highlightActivePill(2);
+      } else {
+        shotDirection = d;
+        stanceDepth = d === 0 ? -0.5 : 0;
+        highlightActivePill(d);
+      }
+    });
   });
+
+  // Circular Touch Joystick Logic (Front / Back / Left / Right)
+  function updateJoystick(clientX, clientY) {
+    const rect = joystick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxRadius = rect.width * 0.34;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxRadius) {
+      dx = (dx / dist) * maxRadius;
+      dy = (dy / dist) * maxRadius;
+    }
+    joyVec.x = dx / maxRadius;
+    joyVec.y = dy / maxRadius;
+    joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+
+    // Update shot aim from joystick angle
+    if (Math.abs(joyVec.x) > 0.25) {
+      shotDirection = joyVec.x < 0 ? -1 : 1;
+    } else if (Math.abs(joyVec.y) > 0.25) {
+      shotDirection = 0;
+    }
+    stanceDepth = joyVec.y;
+  }
+
+  joystick.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    initAudio();
+    joyPointerId = e.pointerId;
+    joystick.setPointerCapture(e.pointerId);
+    joystick.classList.add('dragging');
+    updateJoystick(e.clientX, e.clientY);
+  });
+
+  joystick.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    e.preventDefault();
+    updateJoystick(e.clientX, e.clientY);
+  });
+
+  function resetJoystick(e) {
+    if (e.pointerId !== joyPointerId) return;
+    joyPointerId = null;
+    joyVec.x = 0;
+    joyVec.y = 0;
+    joystick.classList.remove('dragging');
+    joyKnob.style.transform = 'translate(-50%, -50%)';
+  }
+  joystick.addEventListener('pointerup', resetJoystick);
+  joystick.addEventListener('pointercancel', resetJoystick);
 
   // Dedicated mobile Swing button
   btnSwing.addEventListener('pointerdown', (e) => {
@@ -756,11 +948,29 @@
     }
   });
 
-  // Keyboard controls
+  // Keyboard WASD + Arrow keys controls (move front/back/left/right & aim)
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyA' || e.code === 'ArrowLeft') setShotDirection(-1);
-    if (e.code === 'KeyW' || e.code === 'ArrowUp') setShotDirection(0);
-    if (e.code === 'KeyD' || e.code === 'ArrowRight') setShotDirection(1);
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') {
+      keys.w = true;
+      shotDirection = 0;
+      stanceDepth = -1;
+      highlightActivePill(0);
+    }
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') {
+      keys.s = true;
+      stanceDepth = 1;
+      highlightActivePill(2);
+    }
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
+      keys.a = true;
+      shotDirection = -1;
+      highlightActivePill(-1);
+    }
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') {
+      keys.d = true;
+      shotDirection = 1;
+      highlightActivePill(1);
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       if (gameState === 'MENU' || gameState === 'GAME_OVER') {
@@ -769,6 +979,13 @@
         triggerSwing();
       }
     }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.w = false;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.s = false;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.a = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.d = false;
   });
 
   // Tapping or clicking anywhere on the pitch canvas also swings
@@ -788,7 +1005,9 @@
     wickets = 0;
     ballsBowled = 0;
     overHistory = [];
-    setShotDirection(0);
+    shotDirection = 0;
+    stanceDepth = 0;
+    highlightActivePill(0);
     elOverlay.style.display = 'none';
     updateHUD();
     prepareNextDelivery();
@@ -810,7 +1029,8 @@
     batsman.isSwinging = false;
     batsman.swingProgress = 0;
     batsman.hasSwungThisBall = false;
-    batsman.stepX = 0;
+    batsman.x = -0.34;
+    batsman.z = 0.94;
     stumps.broken = false;
     stumps.bailsFly = 0;
     ball.trail = [];
@@ -846,13 +1066,13 @@
     batsman.isSwinging = true;
     batsman.hasSwungThisBall = true;
     batsman.swingProgress = 0.01;
-    batsman.stepX = shotDirection * 0.25;
 
     if (gameState === 'BALL_IN_FLIGHT') {
-      const idealZ = 0.96;
+      // Timing window follows the batsman's front/back foot position (batsman.z)
+      const idealZ = batsman.z + 0.02;
       const diff = ball.z - idealZ;
-      if (Math.abs(diff) <= 0.11 && ball.y < 0.75) {
-        const timingQuality = 1 - Math.abs(diff) / 0.11;
+      if (Math.abs(diff) <= 0.12 && ball.y < 0.78) {
+        const timingQuality = 1 - Math.abs(diff) / 0.12;
         hitBall(timingQuality, diff);
       }
     }
@@ -863,7 +1083,8 @@
     playWoodKnock(0.5 + quality * 0.5);
 
     const baseAngle = shotDirection * 0.65 + timingDiff * 1.4;
-    const power = 0.022 + quality * 0.022;
+    const powerBonus = stanceDepth < -0.3 ? 1.08 : 1.0; // Stepping down the track adds punch
+    const power = (0.022 + quality * 0.022) * powerBonus;
 
     ball.vz = -power * Math.cos(baseAngle);
     ball.vx = power * Math.sin(baseAngle) * 1.4;
@@ -935,6 +1156,21 @@
       c.x += c.speed;
       if (c.x > canvas.width + 120) c.x = -120;
     });
+
+    // Live batsman crease movement from WASD / Arrow Keys / Touch Joystick
+    if (gameState === 'BOWLER_RUNUP' || gameState === 'BALL_IN_FLIGHT') {
+      let mx = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + joyVec.x;
+      let my = (keys.s ? 1 : 0) - (keys.w ? 1 : 0) + joyVec.y;
+      mx = Math.max(-1, Math.min(1, mx));
+      my = Math.max(-1, Math.min(1, my));
+
+      batsman.x += mx * 0.018;
+      batsman.z += my * 0.008;
+
+      // Keep batsman inside realistic crease area
+      batsman.x = Math.max(-0.85, Math.min(0.28, batsman.x));
+      batsman.z = Math.max(0.82, Math.min(1.01, batsman.z));
+    }
 
     if (batsman.isSwinging) {
       batsman.swingProgress += 0.11;
@@ -1247,7 +1483,7 @@
   }
 
   function drawBatsman() {
-    const pos = project(-0.34 + batsman.stepX, 0, 0.94);
+    const pos = project(batsman.x, 0, batsman.z);
     drawCricketer(pos.sx, pos.sy, pos.scale * 1.12, { hasPads: true, helmet: true });
 
     ctx.save();
