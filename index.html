@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Lord's Afternoon — Vintage Test Cricket</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+  body {
+    background-color: #1f3524;
+    font-family: 'Georgia', 'Times New Roman', serif;
+    color: #2c241b;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  #game-wrapper {
+    position: relative;
+    width: 960px;
+    max-width: 98vw;
+    aspect-ratio: 16 / 9;
+    background: #87b5d6;
+    border: 8px solid #f4efe6;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 0 0 2px #8c7a6b;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  /* Classic Pavilion Scoreboard HUD */
+  #hud {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+  }
+  .board {
+    background: #1d2b22;
+    color: #f7f3e8;
+    border: 3px solid #d8ceb8;
+    padding: 10px 18px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    border-radius: 2px;
+  }
+  .board-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #c2b69b;
+    border-bottom: 1px solid #45594c;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-weight: bold;
+  }
+  .score-main {
+    font-size: 28px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-sub {
+    font-size: 13px;
+    color: #d8ceb8;
+    margin-top: 2px;
+    font-family: 'Trebuchet MS', sans-serif;
+  }
+  #over-dots {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #2c3e32;
+    border: 1px solid #6b7d70;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-weight: bold;
+    color: #f7f3e8;
+  }
+  .dot.four { background: #2b6cb0; border-color: #90cdf4; }
+  .dot.six { background: #b7791f; border-color: #f6e05e; }
+  .dot.wicket { background: #9b2c2c; border-color: #feb2b2; }
+  .dot.runs { background: #386641; border-color: #a7c957; }
+
+  /* Commentary Banner */
+  #banner {
+    position: absolute;
+    top: 96px;
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    background: #f7f3e8;
+    color: #1d2b22;
+    border: 3px solid #1d2b22;
+    padding: 8px 26px;
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #banner.show {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+
+  /* Controls & Shot Selection Bar */
+  #controls-bar {
+    position: absolute;
+    bottom: 14px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .shot-pill-group {
+    display: flex;
+    gap: 8px;
+    background: rgba(247, 243, 232, 0.92);
+    padding: 6px 10px;
+    border: 2px solid #2c241b;
+    border-radius: 3px;
+    pointer-events: auto;
+  }
+  .shot-btn {
+    background: #e6dec8;
+    border: 1px solid #8c7a6b;
+    color: #2c241b;
+    padding: 5px 10px;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: background 0.15s;
+  }
+  .shot-btn.active {
+    background: #1d2b22;
+    color: #f7f3e8;
+    border-color: #1d2b22;
+  }
+  .hint-box {
+    background: rgba(29, 43, 34, 0.88);
+    color: #f7f3e8;
+    padding: 7px 14px;
+    border: 1px solid #d8ceb8;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 12px;
+    border-radius: 2px;
+  }
+  kbd {
+    background: #f7f3e8;
+    color: #1d2b22;
+    padding: 1px 5px;
+    border-radius: 2px;
+    font-weight: bold;
+    font-family: monospace;
+  }
+
+  /* Start / Game Over Overlay */
+  #overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(26, 38, 29, 0.82);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  .card {
+    background: #f7f3e8;
+    border: 4px solid #1d2b22;
+    outline: 2px solid #d8ceb8;
+    padding: 32px 44px;
+    max-width: 480px;
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+  }
+  .card h1 {
+    font-size: 32px;
+    color: #1d2b22;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+  .card .subtitle {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #7c2d12;
+    font-weight: bold;
+    margin-bottom: 18px;
+  }
+  .card p {
+    font-size: 15px;
+    line-height: 1.55;
+    color: #3b3228;
+    margin-bottom: 22px;
+  }
+  .btn-play {
+    background: #1d2b22;
+    color: #f7f3e8;
+    border: 2px solid #1d2b22;
+    padding: 12px 32px;
+    font-family: 'Georgia', serif;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+  .btn-play:hover {
+    background: #2f4738;
+    transform: translateY(-1px);
+  }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <canvas id="pitchCanvas" width="960" height="540"></canvas>
+
+  <div id="hud">
+    <div class="board">
+      <div class="board-title">Home XI — 1st Innings</div>
+      <div class="score-main"><span id="runs">0</span> / <span id="wickets">0</span></div>
+      <div class="score-sub">Overs: <span id="overs">0.0</span> / 5.0 &nbsp;|&nbsp; Target: 60</div>
+    </div>
+
+    <div class="board" style="text-align: right;">
+      <div class="board-title">Current Over</div>
+      <div class="score-sub" id="bowler-info">Pace Bowler • Over the Wicket</div>
+      <div id="over-dots">
+        <div class="dot">-</div>
+        <div class="dot">-</div>
+        <div class="dot">-</div>
+        <div class="dot">-</div>
+        <div class="dot">-</div>
+        <div class="dot">-</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="banner">FOUR! CRACKING COVER DRIVE</div>
+
+  <div id="controls-bar">
+    <div class="shot-pill-group">
+      <button class="shot-btn" data-dir="-1" id="btn-leg">← Leg Side (A)</button>
+      <button class="shot-btn active" data-dir="0" id="btn-straight">↑ Straight (W)</button>
+      <button class="shot-btn" data-dir="1" id="btn-off">Off Side (D) →</button>
+    </div>
+    <div class="hint-box">
+      Aim with <kbd>A</kbd> <kbd>W</kbd> <kbd>D</kbd> &nbsp;•&nbsp; Swing Bat with <kbd>SPACE</kbd> or <kbd>CLICK</kbd>
+    </div>
+  </div>
+
+  <div id="overlay">
+    <div class="card">
+      <div class="subtitle">County Championship • 5-Over Chase</div>
+      <h1 id="overlay-title">Summer at the Crease</h1>
+      <p id="overlay-desc">
+        Step out onto a sun-drenched afternoon pitch. Chase down <strong>60 runs in 5 overs</strong> before losing 5 wickets. Watch the delivery pitch, pick your line, and time your swing cleanly through the gaps.
+      </p>
+      <button class="btn-play" id="start-btn">Take Guard</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('pitchCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // UI Elements
+  const elRuns = document.getElementById('runs');
+  const elWickets = document.getElementById('wickets');
+  const elOvers = document.getElementById('overs');
+  const elBowlerInfo = document.getElementById('bowler-info');
+  const elOverDots = document.getElementById('over-dots');
+  const elBanner = document.getElementById('banner');
+  const elOverlay = document.getElementById('overlay');
+  const elOverlayTitle = document.getElementById('overlay-title');
+  const elOverlayDesc = document.getElementById('overlay-desc');
+  const btnStart = document.getElementById('start-btn');
+
+  // Audio Synthesizer (Crisp wooden bat knock, crowd murmur/applause, stumps rattle)
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+
+  function initAudio() {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playWoodKnock(power = 1) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(280 + power * 140, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+    gain.gain.setValueAtTime(0.6 * power, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+
+  function playStumpRattle() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    [0, 0.06, 0.13].forEach((offset, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(420 - i * 60, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(120, now + offset + 0.07);
+      gain.gain.setValueAtTime(0.25, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.08);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.08);
+    });
+  }
+
+  function playCrowdApplause(duration = 1.4) {
+    if (!audioCtx) return;
+    const bufferSize = audioCtx.sampleRate * duration;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 950;
+    filter.Q.value = 0.7;
+    const gain = audioCtx.createGain();
+    gain.gain.value = 0.18;
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    noise.start();
+  }
+
+  // Game Constants & State
+  const TARGET_RUNS = 60;
+  const MAX_OVERS = 5;
+  const MAX_WICKETS = 5;
+
+  let gameState = 'MENU'; // MENU, BOWLER_RUNUP, BALL_IN_FLIGHT, BALL_HIT, BALL_DEAD, GAME_OVER
+  let runs = 0;
+  let wickets = 0;
+  let ballsBowled = 0;
+  let overHistory = [];
+  let shotDirection = 0; // -1 Leg (Left), 0 Straight, 1 Off (Right)
+  let bannerTimeout = null;
+
+  // Clouds & Ambient Details
+  const clouds = [
+    { x: 120, y: 55, scale: 1.0, speed: 0.14 },
+    { x: 460, y: 42, scale: 1.3, speed: 0.09 },
+    { x: 780, y: 68, scale: 0.85, speed: 0.18 }
+  ];
+
+  // Fielders (Positioned around the oval in screen space)
+  const fielders = [
+    { x: 310, y: 215, role: 'Mid-off' },
+    { x: 650, y: 215, role: 'Mid-on' },
+    { x: 185, y: 265, role: 'Cover' },
+    { x: 775, y: 265, role: 'Mid-wicket' },
+    { x: 120, y: 365, role: 'Point' },
+    { x: 840, y: 365, role: 'Square Leg' },
+    { x: 245, y: 175, role: 'Long-off' },
+    { x: 715, y: 175, role: 'Long-on' },
+    { x: 455, y: 492, role: 'Wicketkeeper' }
+  ];
+
+  // Delivery & Ball Physics (Normalized 3D-to-Perspective Pitch Space)
+  // z = 0 is bowler's stumps, z = 1 is batsman's popping crease
+  let ball = {
+    x: 0,      // -1 (left/off) to +1 (right/leg)
+    y: 0,      // height above ground
+    z: 0,      // 0 (far) to 1.08 (stumps)
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    bounceZ: 0.65,
+    hasBounced: false,
+    swing: 0,
+    type: 'Good Length',
+    trail: []
+  };
+
+  let bowler = {
+    runupProgress: 0, // 0 to 1
+    side: -1 // -1 over the wicket
+  };
+
+  let batsman = {
+    swingProgress: 0, // 0 idle, >0 swinging
+    isSwinging: false,
+    hasSwungThisBall: false,
+    stepX: 0
+  };
+
+  let stumps = {
+    broken: false,
+    bailsFly: 0
+  };
+
+  let stateTimer = 0;
+
+  // Perspective Projection Helper
+  // Maps pitch coordinates (x in [-1.5, 1.5], z in [0, 1.15], y >= 0) to canvas (sx, sy, scale)
+  function project(x, y, z) {
+    const horizonY = 178;
+    const nearY = 472;
+    // Non-linear depth curve for authentic broadcast camera feel
+    const t = Math.pow(Math.max(0, z), 1.35);
+    const sy = horizonY + (nearY - horizonY) * t - y * (45 + 115 * t);
+    const pitchHalfWidth = 34 + 135 * t;
+    const sx = 480 + x * pitchHalfWidth;
+    const scale = 0.28 + 0.85 * t;
+    return { sx, sy, scale };
+  }
+
+  function showBanner(text, duration = 1800) {
+    elBanner.textContent = text;
+    elBanner.classList.add('show');
+    clearTimeout(bannerTimeout);
+    bannerTimeout = setTimeout(() => {
+      elBanner.classList.remove('show');
+    }, duration);
+  }
+
+  function updateHUD() {
+    elRuns.textContent = runs;
+    elWickets.textContent = wickets;
+    const completedOvers = Math.floor(ballsBowled / 6);
+    const ballsInOver = ballsBowled % 6;
+    elOvers.textContent = `${completedOvers}.${ballsInOver}`;
+
+    const dots = elOverDots.children;
+    for (let i = 0; i < 6; i++) {
+      const val = overHistory[i];
+      dots[i].className = 'dot';
+      if (val === undefined) {
+        dots[i].textContent = '-';
+      } else {
+        dots[i].textContent = val;
+        if (val === '4') dots[i].classList.add('four');
+        else if (val === '6') dots[i].classList.add('six');
+        else if (val === 'W') dots[i].classList.add('wicket');
+        else if (val !== '0') dots[i].classList.add('runs');
+      }
+    }
+  }
+
+  function setShotDirection(dir) {
+    shotDirection = dir;
+    document.querySelectorAll('.shot-btn').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.dir) === dir);
+    });
+  }
+
+  document.querySelectorAll('.shot-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setShotDirection(Number(btn.dataset.dir));
+    });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') setShotDirection(-1);
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') setShotDirection(0);
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') setShotDirection(1);
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (gameState === 'MENU' || gameState === 'GAME_OVER') {
+        startGame();
+      } else {
+        triggerSwing();
+      }
+    }
+  });
+
+  canvas.addEventListener('mousedown', () => {
+    if (gameState !== 'MENU' && gameState !== 'GAME_OVER') {
+      triggerSwing();
+    }
+  });
+
+  btnStart.addEventListener('click', startGame);
+
+  function startGame() {
+    initAudio();
+    runs = 0;
+    wickets = 0;
+    ballsBowled = 0;
+    overHistory = [];
+    setShotDirection(0);
+    elOverlay.style.display = 'none';
+    updateHUD();
+    prepareNextDelivery();
+  }
+
+  function prepareNextDelivery() {
+    if (runs >= TARGET_RUNS || wickets >= MAX_WICKETS || ballsBowled >= MAX_OVERS * 6) {
+      endGame();
+      return;
+    }
+
+    if (ballsBowled % 6 === 0 && ballsBowled > 0) {
+      overHistory = [];
+      updateHUD();
+    }
+
+    gameState = 'BOWLER_RUNUP';
+    bowler.runupProgress = 0;
+    batsman.isSwinging = false;
+    batsman.swingProgress = 0;
+    batsman.hasSwungThisBall = false;
+    batsman.stepX = 0;
+    stumps.broken = false;
+    stumps.bailsFly = 0;
+    ball.trail = [];
+
+    // Randomize delivery variations
+    const variations = [
+      { name: 'Full Outswinger', bounceZ: 0.78, speed: 0.0155, swing: -0.0045, line: -0.15 },
+      { name: 'Good Length Seam', bounceZ: 0.64, speed: 0.0165, swing: 0.003, line: 0.05 },
+      { name: 'Yorker', bounceZ: 0.91, speed: 0.0175, swing: -0.002, line: 0.0 },
+      { name: 'Short of a Length', bounceZ: 0.50, speed: 0.0160, swing: 0.002, line: 0.12 },
+      { name: 'In-dipping Cutter', bounceZ: 0.72, speed: 0.0150, swing: 0.006, line: -0.22 }
+    ];
+    const pick = variations[Math.floor(Math.random() * variations.length)];
+    elBowlerInfo.textContent = `${pick.name} • Over the Wicket`;
+
+    ball.x = -0.22;
+    ball.y = 0.85;
+    ball.z = 0.02;
+    ball.vz = pick.speed;
+    ball.bounceZ = pick.bounceZ;
+    ball.swing = pick.swing;
+    ball.hasBounced = false;
+
+    // Calculate initial vx & vy so ball pitches at (pick.line, bounceZ)
+    const ticksToBounce = (ball.bounceZ - ball.z) / ball.vz;
+    ball.vx = (pick.line - ball.x) / ticksToBounce;
+    // Gravity = 0.00085 per tick
+    const g = 0.00085;
+    ball.vy = (0.5 * g * ticksToBounce * ticksToBounce - ball.y) / ticksToBounce;
+  }
+
+  function triggerSwing() {
+    if (batsman.hasSwungThisBall) return;
+    if (gameState !== 'BALL_IN_FLIGHT' && gameState !== 'BOWLER_RUNUP') return;
+
+    batsman.isSwinging = true;
+    batsman.hasSwungThisBall = true;
+    batsman.swingProgress = 0.01;
+    batsman.stepX = shotDirection * 0.25;
+
+    // Evaluate timing window when ball is near the crease (z around 0.96)
+    if (gameState === 'BALL_IN_FLIGHT') {
+      const idealZ = 0.96;
+      const diff = ball.z - idealZ; // negative = early, positive = late
+
+      if (Math.abs(diff) <= 0.11 && ball.y < 0.75) {
+        // Clean connection!
+        const timingQuality = 1 - Math.abs(diff) / 0.11; // 0 to 1
+        hitBall(timingQuality, diff);
+      }
+    }
+  }
+
+  function hitBall(quality, timingDiff) {
+    gameState = 'BALL_HIT';
+    playWoodKnock(0.5 + quality * 0.5);
+
+    // Determine launch vector based on chosen shot direction + slight timing influence
+    const baseAngle = shotDirection * 0.65 + timingDiff * 1.4;
+    const power = 0.022 + quality * 0.022;
+
+    ball.vz = -power * Math.cos(baseAngle);
+    ball.vx = power * Math.sin(baseAngle) * 1.4;
+    ball.vy = quality > 0.84 ? 0.032 : (0.012 + quality * 0.014);
+    ball.hasBounced = false;
+
+    // Determine outcome cleanly
+    let scored = 0;
+    let commentary = '';
+
+    if (quality > 0.86) {
+      scored = 6;
+      commentary = shotDirection === -1 ? 'SIX! PULLED OVER SQUARE LEG!' :
+                   shotDirection === 1 ? 'SIX! LOFTED OVER EXTRA COVER!' :
+                   'SIX! STRAIGHT BACK OVER THE BOWLER!';
+      playCrowdApplause(1.8);
+    } else if (quality > 0.64) {
+      scored = 4;
+      commentary = shotDirection === -1 ? 'FOUR! WHIPPED THROUGH MID-WICKET!' :
+                   shotDirection === 1 ? 'FOUR! CRACKING COVER DRIVE!' :
+                   'FOUR! PUNCHED DOWN THE GROUND!';
+      playCrowdApplause(1.3);
+    } else if (quality > 0.38) {
+      scored = 2;
+      commentary = 'TWO RUNS! GOOD RUNNING BETWEEN THE WICKETS';
+    } else {
+      scored = 1;
+      commentary = 'SINGLE! PUSHED INTO THE GAP';
+    }
+
+    runs += scored;
+    ballsBowled++;
+    overHistory.push(String(scored));
+    updateHUD();
+    showBanner(commentary);
+    stateTimer = 95;
+  }
+
+  function recordDotOrWicket(isWicket, reason) {
+    gameState = 'BALL_DEAD';
+    ballsBowled++;
+    if (isWicket) {
+      wickets++;
+      overHistory.push('W');
+      stumps.broken = true;
+      stumps.bailsFly = 1;
+      playStumpRattle();
+      showBanner(reason);
+    } else {
+      overHistory.push('0');
+      showBanner(reason, 1200);
+    }
+    updateHUD();
+    stateTimer = 85;
+  }
+
+  function endGame() {
+    gameState = 'GAME_OVER';
+    elOverlay.style.display = 'flex';
+    const won = runs >= TARGET_RUNS;
+    elOverlayTitle.textContent = won ? 'A Glorious Victory!' : 'Innings Closed';
+    elOverlayDesc.innerHTML = won
+      ? `Superb batting! You chased down the target with <strong>${runs}/${wickets}</strong> in ${Math.floor(ballsBowled/6)}.${ballsBowled%6} overs.`
+      : `You finished on <strong>${runs}/${wickets}</strong>, falling ${TARGET_RUNS - runs} runs short of the target.`;
+    btnStart.textContent = 'Play Another Innings';
+  }
+
+  // Update Simulation
+  function update() {
+    clouds.forEach(c => {
+      c.x += c.speed;
+      if (c.x > canvas.width + 120) c.x = -120;
+    });
+
+    if (batsman.isSwinging) {
+      batsman.swingProgress += 0.11;
+      if (batsman.swingProgress >= 1) {
+        batsman.isSwinging = false;
+      }
+    }
+
+    if (stumps.broken && stumps.bailsFly < 25) {
+      stumps.bailsFly += 1.2;
+    }
+
+    if (gameState === 'BOWLER_RUNUP') {
+      bowler.runupProgress += 0.024;
+      if (bowler.runupProgress >= 1) {
+        gameState = 'BALL_IN_FLIGHT';
+      }
+    } else if (gameState === 'BALL_IN_FLIGHT') {
+      const g = 0.00085;
+      ball.z += ball.vz;
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+      ball.vy -= g;
+
+      // Apply subtle swing after bounce or in air
+      if (!ball.hasBounced) {
+        ball.vx += ball.swing * 0.06;
+      }
+
+      // Bounce on pitch
+      if (!ball.hasBounced && ball.y <= 0 && ball.z >= ball.bounceZ - 0.05) {
+        ball.y = 0;
+        ball.hasBounced = true;
+        ball.vy = Math.abs(ball.vy) * 0.72;
+        ball.vx += ball.swing * 0.45; // Seam movement off the turf
+      }
+
+      ball.trail.push({ x: ball.x, y: Math.max(0, ball.y), z: ball.z });
+      if (ball.trail.length > 14) ball.trail.shift();
+
+      // Check bowled at stumps (z >= 1.03)
+      if (ball.z >= 1.03) {
+        const hitStumps = Math.abs(ball.x) < 0.24 && ball.y < 0.56;
+        if (hitStumps) {
+          recordDotOrWicket(true, 'BOWLED HIM! TIMBER!');
+        } else {
+          recordDotOrWicket(false, 'DOT BALL • THROUGH TO THE KEEPER');
+        }
+      }
+    } else if (gameState === 'BALL_HIT') {
+      const g = 0.00075;
+      ball.z += ball.vz;
+      ball.x += ball.vx;
+      ball.y += ball.vy;
+      ball.vy -= g;
+
+      if (ball.y <= 0) {
+        ball.y = 0;
+        ball.vy = Math.abs(ball.vy) * 0.55;
+        ball.vx *= 0.96;
+        ball.vz *= 0.96;
+      }
+
+      ball.trail.push({ x: ball.x, y: ball.y, z: ball.z });
+      if (ball.trail.length > 18) ball.trail.shift();
+
+      stateTimer--;
+      if (stateTimer <= 0) {
+        prepareNextDelivery();
+      }
+    } else if (gameState === 'BALL_DEAD') {
+      stateTimer--;
+      if (stateTimer <= 0) {
+        prepareNextDelivery();
+      }
+    }
+  }
+
+  // Rendering Functions (Sunlit English County Ground Aesthetic)
+  function drawBackground() {
+    // Warm afternoon sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, 185);
+    skyGrad.addColorStop(0, '#6ba4cf');
+    skyGrad.addColorStop(0.65, '#a8cee6');
+    skyGrad.addColorStop(1, '#dcebf2');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, canvas.width, 185);
+
+    // Soft painted clouds
+    ctx.fillStyle = 'rgba(255, 252, 245, 0.85)';
+    clouds.forEach(c => {
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 24 * c.scale, 0, Math.PI * 2);
+      ctx.arc(c.x + 22 * c.scale, c.y - 6 * c.scale, 28 * c.scale, 0, Math.PI * 2);
+      ctx.arc(c.x + 48 * c.scale, c.y, 22 * c.scale, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Distant treeline
+    ctx.fillStyle = '#335438';
+    for (let x = -20; x < canvas.width + 40; x += 38) {
+      const h = 24 + ((x * 17) % 16);
+      ctx.beginPath();
+      ctx.arc(x, 180, h, Math.PI, 0);
+      ctx.fill();
+    }
+
+    // Classic Red-Brick Pavilion & Clocktower in center-left distance
+    ctx.fillStyle = '#8f3d2e';
+    ctx.fillRect(210, 134, 130, 44);
+    // Pavilion white veranda & pitched roof
+    ctx.fillStyle = '#f5f0e6';
+    ctx.fillRect(206, 152, 138, 12);
+    ctx.fillStyle = '#3a4a3f';
+    ctx.beginPath();
+    ctx.moveTo(202, 134);
+    ctx.lineTo(275, 112);
+    ctx.lineTo(348, 134);
+    ctx.closePath();
+    ctx.fill();
+    // Clockface
+    ctx.fillStyle = '#f5f0e6';
+    ctx.beginPath();
+    ctx.arc(275, 125, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // White Picket Sightscreen behind bowler
+    ctx.fillStyle = '#f7f4eb';
+    ctx.fillRect(425, 138, 110, 40);
+    ctx.strokeStyle = '#c5beae';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(425, 138, 110, 40);
+
+    // Lush Mowed Outfield with alternating horizontal turf stripes
+    const fieldTop = 178;
+    ctx.fillStyle = '#4c8544';
+    ctx.fillRect(0, fieldTop, canvas.width, canvas.height - fieldTop);
+
+    const stripeBands = [178, 200, 228, 264, 310, 368, 440, 540];
+    for (let i = 0; i < stripeBands.length - 1; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#538f4a' : '#467d3f';
+      ctx.fillRect(0, stripeBands[i], canvas.width, stripeBands[i + 1] - stripeBands[i]);
+    }
+
+    // White Boundary Rope & 30-yard inner circle
+    ctx.strokeStyle = 'rgba(247, 243, 232, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 8]);
+    ctx.beginPath();
+    ctx.ellipse(480, 330, 385, 145, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawPitch() {
+    const farLeft = project(-1.15, 0, -0.05);
+    const farRight = project(1.15, 0, -0.05);
+    const nearLeft = project(-1.15, 0, 1.15);
+    const nearRight = project(1.15, 0, 1.15);
+
+    // Rolled clay/straw pitch strip
+    const pitchGrad = ctx.createLinearGradient(0, farLeft.sy, 0, nearLeft.sy);
+    pitchGrad.addColorStop(0, '#d8c59e');
+    pitchGrad.addColorStop(1, '#e6d5b3');
+    ctx.fillStyle = pitchGrad;
+    ctx.beginPath();
+    ctx.moveTo(farLeft.sx, farLeft.sy);
+    ctx.lineTo(farRight.sx, farRight.sy);
+    ctx.lineTo(nearRight.sx, nearRight.sy);
+    ctx.lineTo(nearLeft.sx, nearLeft.sy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle worn footmarks around good length
+    ctx.fillStyle = 'rgba(158, 136, 98, 0.35)';
+    const scuff = project(-0.15, 0, 0.72);
+    ctx.beginPath();
+    ctx.ellipse(scuff.sx, scuff.sy, 16 * scuff.scale, 5 * scuff.scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp White Crease Markings
+    ctx.strokeStyle = '#faf8f2';
+    ctx.lineWidth = 2.5;
+
+    // Far Bowling Crease & Popping Crease
+    const fPopL = project(-1.1, 0, 0.08);
+    const fPopR = project(1.1, 0, 0.08);
+    ctx.beginPath();
+    ctx.moveTo(fPopL.sx, fPopL.sy);
+    ctx.lineTo(fPopR.sx, fPopR.sy);
+    ctx.stroke();
+
+    // Near Popping Crease & Bowling Crease
+    const nPopL = project(-1.15, 0, 0.94);
+    const nPopR = project(1.15, 0, 0.94);
+    const nBowlL = project(-0.9, 0, 1.03);
+    const nBowlR = project(0.9, 0, 1.03);
+    ctx.beginPath();
+    ctx.moveTo(nPopL.sx, nPopL.sy);
+    ctx.lineTo(nPopR.sx, nPopR.sy);
+    ctx.moveTo(nBowlL.sx, nBowlL.sy);
+    ctx.lineTo(nBowlR.sx, nBowlR.sy);
+    ctx.stroke();
+  }
+
+  function drawStumps(zPos, isNear) {
+    const stumpOffsets = [-0.16, 0, 0.16];
+    const stumpHeight = isNear ? 0.52 : 0.48;
+
+    stumpOffsets.forEach((ox, idx) => {
+      const base = project(ox, 0, zPos);
+      const top = project(ox, stumpHeight, zPos);
+
+      ctx.save();
+      if (isNear && stumps.broken) {
+        const tilt = (idx - 1) * 0.38 + (idx === 1 ? 0.25 : 0);
+        ctx.translate(base.sx, base.sy);
+        ctx.rotate(tilt);
+        ctx.translate(-base.sx, -base.sy);
+      }
+
+      // Shadow
+      ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+      ctx.lineWidth = 4 * base.scale;
+      ctx.beginPath();
+      ctx.moveTo(base.sx, base.sy);
+      ctx.lineTo(base.sx + 10 * base.scale, base.sy + 3 * base.scale);
+      ctx.stroke();
+
+      // Ash wood stump
+      ctx.strokeStyle = '#d9b37c';
+      ctx.lineWidth = (isNear ? 5.5 : 3.5) * base.scale;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(base.sx, base.sy);
+      ctx.lineTo(top.sx, top.sy);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Bails
+    const leftTop = project(-0.16, stumpHeight, zPos);
+    const rightTop = project(0.16, stumpHeight, zPos);
+    ctx.strokeStyle = '#b8864b';
+    ctx.lineWidth = (isNear ? 3.5 : 2) * leftTop.scale;
+
+    if (isNear && stumps.broken) {
+      const fly = stumps.bailsFly;
+      ctx.beginPath();
+      ctx.moveTo(leftTop.sx - fly * 1.4, leftTop.sy - fly * 1.6);
+      ctx.lineTo(leftTop.sx - fly * 1.4 + 12, leftTop.sy - fly * 1.2);
+      ctx.moveTo(rightTop.sx + fly * 1.2, rightTop.sy - fly * 1.9);
+      ctx.lineTo(rightTop.sx + fly * 1.2 + 12, rightTop.sy - fly * 1.5);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(leftTop.sx, leftTop.sy);
+      ctx.lineTo(rightTop.sx, rightTop.sy);
+      ctx.stroke();
+    }
+  }
+
+  function drawCricketer(sx, sy, scale, options = {}) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(scale, scale);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Trousers (Cream / White Flannels)
+    ctx.fillStyle = '#f5f2e9';
+    ctx.fillRect(-7, -28, 6, 28);
+    ctx.fillRect(1, -28, 6, 28);
+
+    // Optional Batting Pads
+    if (options.hasPads) {
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#cfc9b8';
+      ctx.lineWidth = 1;
+      ctx.fillRect(-8, -26, 7, 25);
+      ctx.strokeRect(-8, -26, 7, 25);
+      ctx.fillRect(1, -26, 7, 25);
+      ctx.strokeRect(1, -26, 7, 25);
+    }
+
+    // Sweater / Shirt
+    ctx.fillStyle = '#faf8f2';
+    ctx.beginPath();
+    ctx.roundRect(-9, -52, 18, 26, 3);
+    ctx.fill();
+
+    // Classic V-neck cricket sweater trim
+    if (options.sweaterTrim) {
+      ctx.strokeStyle = '#1d3b2a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-4, -52);
+      ctx.lineTo(0, -44);
+      ctx.lineTo(4, -52);
+      ctx.stroke();
+    }
+
+    // Head
+    ctx.fillStyle = '#e0ac84';
+    ctx.beginPath();
+    ctx.arc(0, -60, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Baggy Cap or Helmet
+    if (options.helmet) {
+      ctx.fillStyle = '#1b3627';
+      ctx.beginPath();
+      ctx.arc(0, -61, 7.5, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(-8, -62, 16, 2.5);
+    } else {
+      ctx.fillStyle = '#1b3627';
+      ctx.beginPath();
+      ctx.arc(0, -62, 6.8, Math.PI, 0);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawFielders() {
+    fielders.forEach(f => {
+      const scale = 0.42 + ((f.y - 170) / 350) * 0.45;
+      drawCricketer(f.x, f.y, scale, {
+        sweaterTrim: true,
+        hasPads: f.role === 'Wicketkeeper'
+      });
+    });
+  }
+
+  function drawBowler() {
+    // Bowler runs from z = -0.22 up to z = 0.02
+    const z = gameState === 'BOWLER_RUNUP'
+      ? -0.22 + bowler.runupProgress * 0.24
+      : 0.02;
+    const pos = project(-0.24, 0, z);
+    drawCricketer(pos.sx, pos.sy, pos.scale * 1.15, { sweaterTrim: false });
+  }
+
+  function drawBatsman() {
+    // Right-handed batsman standing just outside off-stump at popping crease
+    const pos = project(-0.34 + batsman.stepX, 0, 0.94);
+    drawCricketer(pos.sx, pos.sy, pos.scale * 1.12, { hasPads: true, helmet: true });
+
+    // Draw English Willow Bat with dynamic swing animation
+    ctx.save();
+    ctx.translate(pos.sx + 8 * pos.scale, pos.sy - 36 * pos.scale);
+    ctx.scale(pos.scale, pos.scale);
+
+    let batAngle = -0.45; // Ready backlift
+    if (batsman.isSwinging) {
+      // Smooth arc through the line of the ball
+      const p = Math.sin(batsman.swingProgress * Math.PI);
+      batAngle = -0.45 + p * (1.85 + shotDirection * 0.45);
+    }
+    ctx.rotate(batAngle);
+
+    // Bat Handle
+    ctx.fillStyle = '#2b2623';
+    ctx.fillRect(-2, -12, 4, 14);
+    // Willow Blade
+    ctx.fillStyle = '#d4a36a';
+    ctx.strokeStyle = '#8f6232';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-4.5, 2, 9, 32);
+    ctx.strokeRect(-4.5, 2, 9, 32);
+
+    ctx.restore();
+  }
+
+  function drawBallAndPitchMarker() {
+    // Pitching target marker when ball is in flight
+    if (gameState === 'BALL_IN_FLIGHT' && !ball.hasBounced) {
+      const marker = project(ball.x, 0, ball.bounceZ);
+      ctx.strokeStyle = 'rgba(155, 44, 44, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(marker.sx, marker.sy, 10 * marker.scale, 4 * marker.scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (gameState === 'BALL_IN_FLIGHT' || gameState === 'BALL_HIT' || gameState === 'BALL_DEAD') {
+      // Ball shadow on ground
+      const shadow = project(ball.x, 0, ball.z);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(shadow.sx, shadow.sy, 6 * shadow.scale, 2.5 * shadow.scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle motion trail
+      for (let i = 0; i < ball.trail.length; i++) {
+        const pt = ball.trail[i];
+        const pProj = project(pt.x, pt.y, pt.z);
+        const alpha = (i / ball.trail.length) * 0.28;
+        ctx.fillStyle = `rgba(180, 40, 40, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(pProj.sx, pProj.sy, 4.5 * pProj.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Cherry-Red Leather Cricket Ball with stitched white seam
+      const bProj = project(ball.x, ball.y, ball.z);
+      const radius = Math.max(3, 6.2 * bProj.scale);
+
+      ctx.fillStyle = '#9e1b1b';
+      ctx.beginPath();
+      ctx.arc(bProj.sx, bProj.sy, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Highlight & Seam
+      ctx.strokeStyle = '#f5e6d3';
+      ctx.lineWidth = Math.max(1, 1.3 * bProj.scale);
+      ctx.beginPath();
+      ctx.arc(bProj.sx, bProj.sy, radius * 0.75, -0.6, 1.2);
+      ctx.stroke();
+    }
+  }
+
+  function loop() {
+    update();
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBackground();
+    drawPitch();
+    drawStumps(0.02, false);
+    drawBowler();
+    drawFielders();
+    drawBatsman();
+    drawStumps(1.03, true);
+    drawBallAndPitchMarker();
+
+    requestAnimationFrame(loop);
+  }
+
+  // Initial render
+  updateHUD();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
